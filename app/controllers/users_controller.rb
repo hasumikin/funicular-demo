@@ -47,7 +47,10 @@ class UsersController < ApplicationController
         birthday: current_user.birthday&.iso8601
       }
     else
-      render json: { errors: current_user.errors.full_messages }, status: :unprocessable_entity
+      # ActiveModel's errors, as-is: the client-side User model puts
+      # them on the record's `errors`, per attribute, like its own
+      # validations would.
+      render json: { errors: current_user.errors }, status: :unprocessable_content
     end
   end
 
@@ -57,11 +60,11 @@ class UsersController < ApplicationController
     end
 
     unless params[:avatar]
-      return render json: { error: "Avatar file is required." }, status: :unprocessable_entity
+      return render json: { error: "Avatar file is required." }, status: :unprocessable_content
     end
 
     validation_error = validate_avatar(params[:avatar])
-    return render json: { error: validation_error }, status: :unprocessable_entity if validation_error
+    return render json: { error: validation_error }, status: :unprocessable_content if validation_error
 
     current_user.avatar = params[:avatar].read
 
@@ -71,7 +74,7 @@ class UsersController < ApplicationController
         image_url: avatar_user_path(current_user)
       }
     else
-      render json: { errors: current_user.errors.full_messages }, status: :unprocessable_entity
+      render json: { errors: current_user.errors }, status: :unprocessable_content
     end
   end
 

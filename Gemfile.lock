@@ -1,9 +1,9 @@
 GIT
   remote: https://github.com/picoruby/funicular.git
-  revision: 5722bebcab127002d9e08e5a13108a04f41a0106
-  branch: master
+  revision: 06d499569f320026b35cb5e46d6e4fd02d94537e
+  branch: rest-revisited
   specs:
-    funicular (0.5.2)
+    funicular (0.6.0)
       rails (~> 8.0)
 
 GEM
@@ -208,7 +208,7 @@ GEM
       logger
       prism (>= 1.6.0)
       tsort
-    rdoc (8.0.0)
+    rdoc (8.1.0)
       erb
       prism (>= 1.6.0)
       rbs (>= 4.0.0)

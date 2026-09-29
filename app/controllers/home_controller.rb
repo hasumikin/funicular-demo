@@ -53,8 +53,11 @@ class HomeController < ApplicationController
 
   def post_comments(post)
     post.comments.includes(:user).order(:created_at).map do |comment|
+      # Same shape as CommentsController#comment_json: the client absorbs
+      # these rows into its replica on hydration, post_id included.
       {
         "id" => comment.id,
+        "post_id" => comment.post_id,
         "body" => comment.body,
         "author_name" => comment.user.display_name,
         "created_at" => comment.created_at.iso8601

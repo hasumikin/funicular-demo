@@ -14,7 +14,7 @@ gem "bootsnap", require: false
 # Tailwind CSS
 gem "tailwindcss-rails"
 
-gem "funicular", github: "picoruby/funicular", branch: "master"
+gem "funicular", github: "picoruby/funicular", branch: "rest-revisited"
 
 group :funicular do
   gem "funicular-datepicker"

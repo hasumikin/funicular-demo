@@ -23,6 +23,7 @@ class BlogPostComponent < Funicular::Component
     login_prompt "mt-6 text-sm text-gray-600"
     login_link "text-blue-600 hover:underline"
     missing "text-gray-500"
+    error "mt-2 text-sm text-red-600"
   end
 
   def initialize(params = {})
@@ -38,16 +39,34 @@ class BlogPostComponent < Funicular::Component
     puts "BlogPostComponent mounted: comment form is ready"
     patch(interactive: true)
 
-    # When the server injected the post (SSR + hydration) we trust its state,
-    # including who the viewer is. Only fetch on pure client-side navigation.
-    return unless state[:post].nil?
+    # The comment list is a live view of the replica: any change to the
+    # comments table (a fetch landing, a comment created) re-reads it.
+    # The rows a server-rendered page arrived with are absorbed first,
+    # so the list never flashes empty while the fetch is in flight.
+    Comment.absorb(state[:comments])
+    @comments_subscription = Comment.on_change { show_local_comments }
 
-    Post.find(@post_id) do |post, error|
-      patch(post: post_to_h(post), comments: post.comments || []) unless error
+    # When the server injected the post (SSR + hydration) we trust its
+    # state, including who the viewer is. Only fetch on pure client-side
+    # navigation.
+    if state[:post].nil?
+      Post.find(@post_id) do |post, error|
+        patch(post: post_to_h(post)) unless error
+      end
+      Session.current_user do |user, error|
+        patch(current_user: error ? nil : user_to_h(user))
+      end
     end
-    Session.current_user do |user, error|
-      patch(current_user: error ? nil : user_to_h(user))
+
+    # Revalidate: after the first visit this is a conditional GET, and a
+    # 304 leaves the replica (and this list) untouched.
+    Comment.all(post_id: post_id) do |_comments, error|
+      puts "[demo] Comment.all failed: #{error}" if error
     end
+  end
+
+  def component_will_unmount
+    Comment.off_change(@comments_subscription) if @comments_subscription
   end
 
   def handle_submit(event)
@@ -55,37 +74,39 @@ class BlogPostComponent < Funicular::Component
 
     textarea = @refs[:comment_body]
     body = textarea ? textarea[:value].to_s.strip : state[:comment][:body].to_s.strip
-    return if body.empty?
 
     patch(submitting: true, errors: {})
 
-    Comment.create({ post_id: state[:post]["id"], body: body }) do |comment, error|
+    # POST /posts/:post_id/comments; on success the server's row is
+    # written through to the replica and show_local_comments picks it up.
+    # A 422 arrives as Funicular::Model::Errors, per attribute, exactly
+    # like a client-side validation failure would.
+    Comment.create(post_id: post_id, body: body) do |comment, error|
       if error
-        patch(errors: { body: error }, submitting: false)
+        messages = error.respond_to?(:messages) ? error.messages : { body: [error.to_s] }
+        patch(errors: messages, submitting: false)
       else
         form = event[:target]
         form.reset if form
         textarea[:value] = "" if textarea
-
-        reload_post_comments
+        patch(comment: { body: "" }, errors: {}, submitting: false)
       end
     end
   end
 
-  def reload_post_comments
-    Post.find(state[:post]["id"]) do |post, error|
-      if error
-        patch(errors: { body: error }, submitting: false)
-      else
-        patch(
-          post: post_to_h(post),
-          comments: post.comments || [],
-          comment: { body: "" },
-          errors: {},
-          submitting: false
-        )
-      end
-    end
+  def show_local_comments
+    rows = Comment.local.where(post_id: post_id).order(:created_at).to_a.map { |c| comment_to_h(c) }
+    patch(comments: rows)
+  end
+
+  def post_id
+    state[:post] ? state[:post]["id"] : @post_id.to_i
+  end
+
+  def error_messages(field)
+    messages = state[:errors][field] || state[:errors][field.to_s]
+    return nil if messages.nil?
+    messages.is_a?(Array) ? messages.join(", ") : messages.to_s
   end
 
   def render
@@ -137,6 +158,9 @@ class BlogPostComponent < Funicular::Component
                       placeholder: "Share your thoughts...",
                       disabled: state[:submitting]
                     )
+                    if error_messages(:body)
+                      p(class: styles.error) { "Body #{error_messages(:body)}" }
+                    end
                     button(
                       type: "submit",
                       class: state[:submitting] ? styles.submit_disabled : styles.submit,
@@ -189,6 +213,7 @@ class BlogPostComponent < Funicular::Component
   def comment_to_h(comment)
     {
       "id" => comment.id,
+      "post_id" => comment.post_id,
       "body" => comment.body,
       "author_name" => comment.author_name,
       "created_at" => comment.created_at

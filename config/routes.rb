@@ -7,8 +7,11 @@ Rails.application.routes.draw do
 
   resources :channels, only: [:index, :show]
   resources :messages, only: [:destroy]
-  resources :posts, only: [:index, :show]
-  resources :comments, only: [:create]
+  # Comments live under their post: the client-side Comment model reads
+  # /posts/:post_id/comments off these routes (Funicular::Schema).
+  resources :posts, only: [:index, :show] do
+    resources :comments, only: [:index, :create]
+  end
   resources :users, only: [:show, :update] do
     member do
       get :avatar
