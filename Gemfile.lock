@@ -1,7 +1,7 @@
 GIT
   remote: https://github.com/picoruby/funicular.git
-  revision: 06d499569f320026b35cb5e46d6e4fd02d94537e
-  branch: rest-revisited
+  revision: d13ba795e7d75f4e069c6c1121642d900433f432
+  branch: master
   specs:
     funicular (0.6.0)
       rails (~> 8.0)
@@ -93,7 +93,7 @@ GEM
     concurrent-ruby (1.3.8)
     connection_pool (3.0.2)
     crass (1.0.7)
-    date (3.5.1)
+    date (3.6.0)
     debug (1.11.1)
       irb (~> 1.10)
       reline (>= 0.3.8)
@@ -144,7 +144,7 @@ GEM
       net-protocol
     net-protocol (0.4.0)
       timeout
-    net-smtp (0.5.1)
+    net-smtp (0.5.2)
       net-protocol
     nio4r (2.7.5)
     nokogiri (1.19.4)
@@ -156,7 +156,7 @@ GEM
       racc (~> 1.4)
     pp (0.6.4)
       prettyprint
-    prettyprint (0.2.0)
+    prettyprint (0.2.1)
     prism (1.9.0)
     propshaft (1.3.2)
       actionpack (>= 7.0.0)
@@ -234,7 +234,7 @@ GEM
     tsort (0.2.0)
     tzinfo (2.0.6)
       concurrent-ruby (~> 1.0)
-    uri (1.1.1)
+    uri (1.1.2)
     useragent (0.16.11)
     web-console (4.3.0)
       actionview (>= 8.0.0)

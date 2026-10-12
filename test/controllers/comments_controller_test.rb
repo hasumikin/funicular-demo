@@ -60,4 +60,15 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
     assert_equal({ "method" => "DELETE", "path" => "/logout" }, endpoints["destroy"])
     assert_equal({ "method" => "GET", "path" => "/current_user" }, endpoints["current"])
   end
+
+  test "schema derives belongs_to :post but not the unexposed belongs_to :user" do
+    get api_schema_comment_url
+    assert_equal(
+      { "post" => { "kind" => "belongs_to", "class_name" => "Post", "foreign_key" => "post_id" } },
+      response.parsed_body["associations"]
+    )
+
+    get api_schema_post_url
+    assert_equal({}, response.parsed_body["associations"])
+  end
 end

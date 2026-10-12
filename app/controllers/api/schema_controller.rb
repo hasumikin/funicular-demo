@@ -77,7 +77,9 @@ class Api::SchemaController < ApplicationController
 
   # Nested under posts: comments#index and comments#create derive as
   # /posts/:post_id/comments, and the client fills :post_id from the
-  # post_id attribute.
+  # post_id attribute. Because post_id is exposed, the model's
+  # belongs_to :post travels with the schema as well; belongs_to :user
+  # does not (user_id is not in this list).
   def comment
     render json: Funicular::Schema.build(
       Comment,

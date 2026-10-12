@@ -41,8 +41,10 @@ class BlogPostComponent < Funicular::Component
 
     # The comment list is a live view of the replica: any change to the
     # comments table (a fetch landing, a comment created) re-reads it.
-    # The rows a server-rendered page arrived with are absorbed first,
-    # so the list never flashes empty while the fetch is in flight.
+    # The rows a server-rendered page arrived with are absorbed first
+    # (the post too: the list is read through post.comments), so the
+    # list never flashes empty while the fetch is in flight.
+    Post.absorb([state[:post]]) if state[:post]
     Comment.absorb(state[:comments])
     @comments_subscription = Comment.on_change { show_local_comments }
 
@@ -51,7 +53,11 @@ class BlogPostComponent < Funicular::Component
     # navigation.
     if state[:post].nil?
       Post.find(@post_id) do |post, error|
-        patch(post: post_to_h(post)) unless error
+        unless error
+          patch(post: post_to_h(post))
+          # The comments may have landed before the post did.
+          show_local_comments
+        end
       end
       Session.current_user do |user, error|
         patch(current_user: error ? nil : user_to_h(user))
@@ -94,8 +100,12 @@ class BlogPostComponent < Funicular::Component
     end
   end
 
+  # post.comments is declared nowhere in app/funicular. It derives from
+  # `belongs_to :post` in app/models/comment.rb, carried by the schema.
   def show_local_comments
-    rows = Comment.local.where(post_id: post_id).order(:created_at).to_a.map { |c| comment_to_h(c) }
+    post = Post.local.find_by(id: post_id)
+    return unless post # the post itself has not landed yet
+    rows = post.comments.order(:created_at).to_a.map { |c| comment_to_h(c) }
     patch(comments: rows)
   end
 
