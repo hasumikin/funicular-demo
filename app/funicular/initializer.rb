@@ -32,6 +32,9 @@ Funicular.load_schemas({ User => "user", Session => "session", Channel => "chann
                  constraints: { mode: /once|always/ })
     end
     router.delete('/messages/:id', to: MessageComponent, as: 'message', constraints: { id: /\d+/ })
+    # A path that no route matches, such as /error_dem. Outside the layout
+    # block: the page shows without the top bar and without a sign-in.
+    router.not_found(NotFoundComponent)
     router.set_default('/login')
   end
 end
