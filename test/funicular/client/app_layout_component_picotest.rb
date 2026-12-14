@@ -42,6 +42,8 @@ class AppLayoutComponentTest < Funicular::Testing::DOMTest
     @router.layout(AppLayoutComponent) do
       @router.get('/chat', to: ChatPage, as: 'chat')
       @router.get('/settings', to: SettingsPage, as: 'settings')
+      # The bar has a link to it.
+      @router.get('/error_demo', to: SettingsPage, as: 'error_demo')
     end
     @router.get('/blog', to: BlogPage, as: 'blog')
     @router_before = Funicular.router

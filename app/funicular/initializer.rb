@@ -25,6 +25,11 @@ Funicular.load_schemas({ User => "user", Session => "session", Channel => "chann
       router.get('/chat/:channel_id', to: ChatComponent, as: 'chat_channel', constraints: { channel_id: /\d+/ })
       router.get('/chat', to: ChatComponent, as: 'chat')
       router.get('/settings', to: SettingsComponent, as: 'settings')
+      # A page that raises on purpose: the router shows its error page at
+      # the outlet of the layout (see ErrorDemoComponent).
+      router.get('/error_demo', to: ErrorDemoComponent, as: 'error_demo')
+      router.get('/error_demo/:mode', to: ErrorDemoRaiseComponent, as: 'error_demo_raise',
+                 constraints: { mode: /once|always/ })
     end
     router.delete('/messages/:id', to: MessageComponent, as: 'message', constraints: { id: /\d+/ })
     router.set_default('/login')

@@ -64,6 +64,11 @@ class AppLayoutComponent < Funicular::Component
                   class: styles.nav_link(current_path == routes.settings_path) do
             span { "Settings" }
           end
+          # Pages that raise on purpose (ErrorDemoComponent).
+          link_to routes.error_demo_path, navigate: true,
+                  class: styles.nav_link(current_path.start_with?("/error_demo")) do
+            span { "Error demo" }
+          end
           # The blog is outside the layout block: navigating there
           # unmounts this frame and mounts the blog page alone.
           link_to routes.blog_path, navigate: true, class: styles.nav_link(false) do

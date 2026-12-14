@@ -23,6 +23,7 @@ The point is not to replace Hotwire across a whole application. The point is to 
 
 - **Chat UI**: channel list, message list, message input, settings navigation, and client-side routing under `app/funicular/components/`.
 - **Router layouts**: the chat and settings screens share `AppLayoutComponent` (top bar + `outlet`) through `router.layout`; the blog and login pages render without it.
+- **Error page**: `/error_demo` has pages that raise in their render on purpose. The router shows its error page at the `outlet` of the layout, and the top bar stays (`ErrorDemoComponent`).
 - **Realtime updates**: ActionCable broadcasts from Rails controllers/channels into Funicular components.
 - **Local drafts**: unsent messages are stored with the Funicular IndexedDB-backed store.
 - **Rails model integration**: Funicular models load schemas from Rails and use Rails-style endpoints.
@@ -51,6 +52,7 @@ Then open:
 
 - `http://localhost:3000/chat`
 - `http://localhost:3000/settings`
+- `http://localhost:3000/error_demo`
 - `http://localhost:3000/blog`
 
 ## Tests
