@@ -1,5 +1,7 @@
 # The entry of the error demo: two links to a page that raises in its
-# render (ErrorDemoRaiseComponent). This page itself does not raise.
+# render (ErrorDemoRaiseComponent), and a link to a page where only a
+# part raises (ErrorBoundaryDemoComponent). This page itself does not
+# raise.
 #
 # What the demo shows: the router rescues an exception of the first
 # render or the mount of a page. It puts its error page at `outlet` of
@@ -22,6 +24,7 @@ class ErrorDemoComponent < Funicular::Component
     text "text-gray-700"
     links "flex gap-4"
     raise_link "px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700"
+    boundary_link "px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700"
   end
 
   def component_mounted
@@ -45,6 +48,14 @@ class ErrorDemoComponent < Funicular::Component
           end
           link_to routes.error_demo_raise_path("always"), navigate: true, class: styles.raise_link do
             span { "Raise always" }
+          end
+        end
+        p(class: styles.text) do
+          "\"Error boundary\" opens a page where only a part raises: a Funicular::ErrorBoundary shows a fallback in the place of that part, and the page stays."
+        end
+        div(class: styles.links) do
+          link_to routes.error_demo_boundary_path, navigate: true, class: styles.boundary_link do
+            span { "Error boundary" }
           end
         end
       end

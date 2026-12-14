@@ -28,6 +28,9 @@ Funicular.load_schemas({ User => "user", Session => "session", Channel => "chann
       # A page that raises on purpose: the router shows its error page at
       # the outlet of the layout (see ErrorDemoComponent).
       router.get('/error_demo', to: ErrorDemoComponent, as: 'error_demo')
+      # A part of a page that raises: an ErrorBoundary shows a fallback
+      # in its place, and the page stays (see ErrorBoundaryDemoComponent).
+      router.get('/error_demo/boundary', to: ErrorBoundaryDemoComponent, as: 'error_demo_boundary')
       router.get('/error_demo/:mode', to: ErrorDemoRaiseComponent, as: 'error_demo_raise',
                  constraints: { mode: /once|always/ })
     end

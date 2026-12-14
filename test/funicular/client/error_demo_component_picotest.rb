@@ -17,6 +17,7 @@ class ErrorDemoComponentTest < Funicular::Testing::DOMTest
     @router = Funicular::Router.new(container)
     @router.layout(Shell) do
       @router.get('/error_demo', to: ErrorDemoComponent, as: 'error_demo')
+      @router.get('/error_demo/boundary', to: ErrorBoundaryDemoComponent, as: 'error_demo_boundary')
       @router.get('/error_demo/:mode', to: ErrorDemoRaiseComponent, as: 'error_demo_raise',
                   constraints: { mode: /once|always/ })
     end
