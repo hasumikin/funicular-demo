@@ -18,6 +18,10 @@ Funicular.load_schemas({ User => "user", Session => "session", Channel => "chann
     # Public, server-rendered tech blog (SSR + hydration demo).
     router.get('/blog', to: BlogIndexComponent, as: 'blog')
     router.get('/blog/:id', to: BlogPostComponent, as: 'blog_post', constraints: { id: /\d+/ })
+    # A server-rendered page with an ErrorBoundary (see
+    # ErrorSsrDemoComponent). Outside the layout block, as the blog: the
+    # server renders a page without its layouts.
+    router.get('/error_demo/ssr', to: ErrorSsrDemoComponent, as: 'error_demo_ssr')
     router.get('/login', to: LoginComponent, as: 'login')
     # Signed-in screens share AppLayoutComponent (top bar + outlet). The
     # layout stays mounted while navigating between these routes.

@@ -8,6 +8,13 @@ class HomeController < ApplicationController
       @page_title = "Blog"
     when %r{\A/blog/(\d+)\z}
       render_blog_post(Regexp.last_match(1))
+    when "/error_demo/ssr"
+      # fullpath: the page reads ?broken=1 from its props, as it does in
+      # the browser. With it, a widget raises in its render, and the
+      # ErrorBoundary around the widget gives its fallback in the HTML
+      # (see ErrorSsrDemoComponent).
+      @ssr = Funicular::SSR.render(path: request.fullpath, state: { served_at: Time.current.iso8601 })
+      @page_title = "Error boundary on the server"
     end
   end
 

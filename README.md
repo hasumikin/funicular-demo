@@ -25,6 +25,7 @@ The point is not to replace Hotwire across a whole application. The point is to 
 - **Router layouts**: the chat and settings screens share `AppLayoutComponent` (top bar + `outlet`) through `router.layout`; the blog and login pages render without it.
 - **Error page**: `/error_demo` has pages that raise in their render on purpose. The router shows its error page at the `outlet` of the layout, and the top bar stays (`ErrorDemoComponent`).
 - **Error boundary**: `/error_demo/boundary` has a widget that raises on purpose in a `Funicular::ErrorBoundary`. The boundary shows a fallback in the place of the widget, and the other parts of the page work (`ErrorBoundaryDemoComponent`).
+- **Error boundary on the server**: `/error_demo/ssr` is a server-rendered page with a widget in a `Funicular::ErrorBoundary`. With `?broken=1` the HTML of the server has the fallback in the place of the widget. Without it, the page hydrates, and the buttons break the widget and hide a hydrated component (`ErrorSsrDemoComponent`).
 - **Not-found page**: a path that no route matches, such as `/error_dem`, shows `NotFoundComponent` (`router.not_found`).
 - **Realtime updates**: ActionCable broadcasts from Rails controllers/channels into Funicular components.
 - **Local drafts**: unsent messages are stored with the Funicular IndexedDB-backed store.

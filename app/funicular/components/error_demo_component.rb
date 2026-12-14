@@ -57,6 +57,9 @@ class ErrorDemoComponent < Funicular::Component
           link_to routes.error_demo_boundary_path, navigate: true, class: styles.boundary_link do
             span { "Error boundary" }
           end
+          # A plain link: the browser asks the server for the page, and
+          # the server renders it (see ErrorSsrDemoComponent).
+          a(href: "/error_demo/ssr", class: styles.boundary_link) { "Error boundary on the server" }
         end
       end
     end
