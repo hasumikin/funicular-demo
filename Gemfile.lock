@@ -1,6 +1,6 @@
 GIT
   remote: https://github.com/picoruby/funicular.git
-  revision: fa8890c03875530e4ee7f8035588cac7873d8408
+  revision: 4e98337e3bd9d4d447bf0f1d438125834ede83f3
   branch: master
   specs:
     funicular (0.6.0)
