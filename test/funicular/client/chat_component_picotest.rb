@@ -12,6 +12,10 @@ class ChatComponentTest < Funicular::Testing::DOMTest
   # The rows that the stubbed Channel.all answers with.
   class << self
     attr_accessor :server_rows
+    # A delay of the stubbed Channel.all, and the text of the page at the
+    # start of that delay.
+    attr_accessor :fetch_delay_ms
+    attr_accessor :text_during_fetch
   end
 
   class FakeSubscription
@@ -35,6 +39,8 @@ class ChatComponentTest < Funicular::Testing::DOMTest
   def setup
     super
     ChatComponentTest.server_rows = CHANNEL_ROWS
+    ChatComponentTest.fetch_delay_ms = 0
+    ChatComponentTest.text_during_fetch = nil
     Funicular::DB.__reset_boot
     Funicular::DB.__set_local_database_enabled(true)
     Channel.load_schema(
@@ -118,6 +124,40 @@ class ChatComponentTest < Funicular::Testing::DOMTest
     assert_text "# general"
   end
 
+  def test_the_replica_shows_the_channels_while_the_server_is_slow
+    mount_chat
+    drain 100
+    @component.unmount
+
+    # The second visit: the answer of the server takes a while.
+    ChatComponentTest.fetch_delay_ms = 60
+    mount_chat
+    drain 200
+
+    shown = ChatComponentTest.text_during_fetch.to_s
+    assert_equal "# general", shown.include?("# general") ? "# general" : shown
+  end
+
+  def test_the_replica_shows_the_channels_under_the_layout_while_the_server_is_slow
+    Channel.__apply_fetch("/channels", CHANNEL_ROWS)
+    router = Funicular::Router.new(container)
+    router.layout(AppLayoutComponent) do
+      router.get('/chat', to: ChatComponent, as: 'chat')
+      router.get('/settings', to: SettingsComponent, as: 'settings')
+      router.get('/error_demo', to: SettingsComponent, as: 'error_demo')
+    end
+    router.get('/blog', to: SettingsComponent, as: 'blog')
+    Funicular.instance_variable_set(:@router, router)
+
+    ChatComponentTest.fetch_delay_ms = 60
+    router.navigate('/chat')
+    drain 200
+    router.stop
+
+    shown = ChatComponentTest.text_during_fetch.to_s
+    assert_equal "# general", shown.include?("# general") ? "# general" : shown
+  end
+
   def test_the_first_channel_is_selected_without_a_requested_channel
     mount_chat
     drain 100
@@ -186,6 +226,14 @@ class Channel
   # before and does not list now leaves.
   def self.all(&block)
     rows = ChatComponentTest.server_rows
+    # A slow server: the task of the caller waits for the answer here,
+    # as it does in Funicular::HTTP. What the page shows meanwhile is
+    # what the user sees until the answer arrives.
+    delay = ChatComponentTest.fetch_delay_ms
+    if delay && delay > 0
+      ChatComponentTest.text_during_fetch = JS.document.body[:textContent].to_s
+      JS.global.eval("new Promise((r) => setTimeout(r, #{delay}))").await
+    end
     __apply_fetch("/channels", rows)
     instances = []
     i = 0
