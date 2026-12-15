@@ -56,16 +56,41 @@ class ChatComponent < Funicular::Component
         patch(loading: false)
       else
         patch(loading: false)
-        if channels.size > 0 && !state[:current_channel]
-          # Select requested channel if specified, otherwise select first channel
-          if @requested_channel_id
-            selected_channel = channels.find { |ch| ch.id == @requested_channel_id }
-            select_channel(selected_channel) if selected_channel
-          else
-            select_channel(channels[0])
-          end
-        end
+        reconcile_current_channel(channels)
       end
+    end
+  end
+
+  # The list in the sidebar can come from an old snapshot of the replica,
+  # so the current channel is only a guess until the server answers: the
+  # user can click a channel that the server deleted, and the URL can
+  # name one. `channels` is the answer of the server. Keep the current
+  # channel if the server still has it. Otherwise select the requested
+  # channel, or the first one if the server does not have that either.
+  def reconcile_current_channel(channels)
+    current = state[:current_channel]
+    return if current && channels.any? { |ch| ch.id == current.id }
+
+    requested = channels.find { |ch| ch.id == @requested_channel_id }
+    target = requested || channels[0]
+    if target
+      select_channel(target)
+    else
+      clear_channel
+    end
+  end
+
+  # No channel is left on the server.
+  def clear_channel
+    @subscription.unsubscribe if @subscription
+    @subscription = nil
+    patch(current_channel: nil, messages: [], loading: false)
+    replace_path("/chat")
+  end
+
+  def replace_path(new_path)
+    if Funicular.router.current_location_path != new_path
+      JS.global.history.replaceState(JS::Bridge.to_js({}), '', new_path)
     end
   end
 
@@ -73,10 +98,7 @@ class ChatComponent < Funicular::Component
     patch(current_channel: channel, messages: [], loading: true)
 
     # Update URL to reflect the current channel
-    new_path = "/chat/#{channel.id}"
-    if Funicular.router.current_location_path != new_path
-      JS.global.history.replaceState(JS::Bridge.to_js({}), '', new_path)
-    end
+    replace_path("/chat/#{channel.id}")
 
     # Subscribe to ActionCable channel
     if @subscription

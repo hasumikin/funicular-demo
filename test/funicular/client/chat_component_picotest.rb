@@ -9,6 +9,11 @@ class ChatComponentTest < Funicular::Testing::DOMTest
     { "id" => 2, "name" => "random", "description" => "anything" },
   ].freeze
 
+  # The rows that the stubbed Channel.all answers with.
+  class << self
+    attr_accessor :server_rows
+  end
+
   class FakeSubscription
     def unsubscribe; end
 
@@ -29,6 +34,7 @@ class ChatComponentTest < Funicular::Testing::DOMTest
 
   def setup
     super
+    ChatComponentTest.server_rows = CHANNEL_ROWS
     Funicular::DB.__reset_boot
     Funicular::DB.__set_local_database_enabled(true)
     Channel.load_schema(
@@ -72,14 +78,18 @@ class ChatComponentTest < Funicular::Testing::DOMTest
   end
 
   def teardown
+    # A mounted component keeps its watch on the channels table, and the
+    # watch outlives the database of this test.
+    @component.unmount if @component
+    @component = nil
     Funicular.instance_variable_set(:@router, @router_before)
     Session.__test_current_user = nil
     Funicular::DB.__reset_boot
     Funicular::DB.__set_local_database_enabled(false)
   end
 
-  def mount_chat
-    @component = ChatComponent.new({})
+  def mount_chat(params = {})
+    @component = ChatComponent.new(params)
     @component.runtime = Funicular::Runtime.new(@router)
     @component.mount(container)
     drain
@@ -107,17 +117,80 @@ class ChatComponentTest < Funicular::Testing::DOMTest
     mount_chat
     assert_text "# general"
   end
+
+  def test_the_first_channel_is_selected_without_a_requested_channel
+    mount_chat
+    drain 100
+
+    assert_equal 1, @component.state[:current_channel].id
+  end
+
+  def test_the_requested_channel_is_selected
+    mount_chat(channel_id: "2")
+    drain 100
+
+    assert_equal 2, @component.state[:current_channel].id
+  end
+
+  def test_a_requested_channel_that_the_server_deleted_falls_back_to_the_first_one
+    mount_chat(channel_id: "9")
+    drain 100
+
+    assert_equal 1, @component.state[:current_channel].id
+  end
+
+  def test_a_selected_channel_that_the_server_deleted_is_replaced
+    mount_chat
+    drain 100
+    # The replica still lists channel 2, and the user selects it.
+    @component.select_channel(Channel.local.find(2))
+    assert_equal 2, @component.state[:current_channel].id
+
+    # The server deleted it: the next answer does not list it.
+    ChatComponentTest.server_rows = [CHANNEL_ROWS[0]]
+    @component.load_channels
+    drain 100
+
+    assert_equal 1, Channel.local.count
+    assert_equal 1, @component.state[:current_channel].id
+    assert_no_text "# random"
+  end
+
+  def test_a_selected_channel_that_the_server_still_has_stays
+    mount_chat
+    drain 100
+    @component.select_channel(Channel.local.find(2))
+
+    @component.load_channels
+    drain 100
+
+    assert_equal 2, @component.state[:current_channel].id
+  end
+
+  def test_no_channel_is_selected_when_the_server_has_none
+    mount_chat
+    drain 100
+
+    ChatComponentTest.server_rows = []
+    @component.load_channels
+    drain 100
+
+    assert_nil @component.state[:current_channel]
+    assert_equal false, @component.state[:loading]
+  end
 end
 
 class Channel
   # Mirrors Model.all's contract: the whole collection reaches the
-  # replica through the batch write-through BEFORE the callback runs.
+  # replica BEFORE the callback runs, and a row that the path listed
+  # before and does not list now leaves.
   def self.all(&block)
-    __write_through_upsert_all(ChatComponentTest::CHANNEL_ROWS)
+    rows = ChatComponentTest.server_rows
+    __apply_fetch("/channels", rows)
     instances = []
     i = 0
-    while i < ChatComponentTest::CHANNEL_ROWS.size
-      instances << new(ChatComponentTest::CHANNEL_ROWS[i])
+    while i < rows.size
+      instances << new(rows[i])
       i += 1
     end
     block.call(instances, nil)
