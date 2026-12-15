@@ -5,9 +5,14 @@ class CommentsController < ApplicationController
 
   # GET /posts/:post_id/comments -- public, like the post itself. The
   # relation's ETag changes with any comment's updated_at or the count.
+  #
+  # The ETag must cover everything that the response holds: the client
+  # keeps its replica rows on a 304. The JSON carries the display name
+  # of each author, so the authors are a part of the ETag too.
   def index
     comments = @post.comments.includes(:user).order(:created_at)
-    render json: comments.map { |c| comment_json(c) } if stale?(comments)
+    authors = User.where(id: @post.comments.select(:user_id))
+    render json: comments.map { |c| comment_json(c) } if stale?(etag: [comments, authors])
   end
 
   # POST /posts/:post_id/comments. A failed validation renders
