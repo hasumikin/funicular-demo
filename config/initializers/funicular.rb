@@ -31,4 +31,5 @@ Funicular.configure do |config|
   # than the controller's session accessor, which an action named
   # "session" would shadow.
   config.user_key = ->(controller) { controller.request.session[:user_id]&.to_s }
+  config.replica_version = "1"
 end
