@@ -44,8 +44,16 @@ class BlogPostComponent < Funicular::Component
     # The rows a server-rendered page arrived with are absorbed first
     # (the post too: the list is read through post.comments), so the
     # list never flashes empty while the fetch is in flight.
-    Post.absorb([state[:post]]) if state[:post]
-    Comment.absorb(state[:comments])
+    #
+    # The server rendered every comment of the post, so the rows are the
+    # response of Comment.all(post_id:): a comment that the replica still
+    # holds and the server deleted leaves here. On client-side navigation
+    # state[:comments] is only the initial empty Array, not a response,
+    # so nothing is absorbed and the replica rows stay for the first paint.
+    if state[:post]
+      Post.absorb([state[:post]])
+      Comment.absorb(state[:comments], post_id: post_id)
+    end
     @comments_subscription = Comment.on_change { show_local_comments }
 
     # When the server injected the post (SSR + hydration) we trust its
